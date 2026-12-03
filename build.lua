@@ -10,3 +10,5 @@ local target = mbs.create_executable("ski")
 for _, v in ipairs(source) do
   target:add_source_file("src/" .. v, v)
 end
+
+target:add_system_library("raylib")
