@@ -3,21 +3,29 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include <stdio.h>
+
+#include "camera.h"
+
 int main() {
 	SetTraceLogLevel(LOG_WARNING);
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
 	InitWindow(800, 600, "Ski");
 	SetTargetFPS(60);
 
-	Model model = LoadModel("logo.glb");
+	Model logo = LoadModel("assets/models/logo.glb");
+	Model box = LoadModel("assets/models/box.glb");
 
 	Mesh plane_mesh = GenMeshPlane(100, 100, 100, 100);
 	Model plane = LoadModelFromMesh(plane_mesh);
 
-	Texture2D tex = LoadTexture("out.png");
+	Mesh sphere_mesh = GenMeshSphere(1.0f, 15, 10);
+	Model sphere = LoadModelFromMesh(sphere_mesh);
+
+	Texture2D tex = LoadTexture("assets/textures/out.png");
 	SetTextureWrap(tex, TEXTURE_WRAP_MIRROR_CLAMP);
 
-	Shader shader = LoadShader("shader.vert", "shader.frag");
+	Shader shader = LoadShader("src/shaders/shader.vert", "src/shaders/shader.frag");
 
 	int heightmap_loc = GetShaderLocation(shader, "heightmap");
 	rlEnableShader(shader.id);
@@ -27,25 +35,29 @@ int main() {
 
 	plane.materials[0].shader = shader;
 
-	Camera3D cam = {
-		(Vector3){0.0f, 10.0f, -20.0f},
-		(Vector3){0.0f, 0.0f, 0.0f},
-		(Vector3){0.0f, 1.0f, 0.0f},
-		87.0f,
-		CAMERA_PERSPECTIVE
+	SceneCamera camera = {
+		.radial_distance = 1.0f
 	};
+
 	DisableCursor();
 
 	while (!WindowShouldClose()) {
-		model.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
+		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
+		box.transform = MatrixScale(0.1f, 100.0f, 0.1f);
 
-		UpdateCamera(&cam, CAMERA_FREE);
+		scene_camera_update(&camera);
+
+		Camera3D raylib_cam = scene_camera_to_raylib(&camera);
 		
 		BeginDrawing();
 		ClearBackground(BLACK);
 
-		BeginMode3D(cam);
-		DrawModel(model, (Vector3){0.0f, 15.0f, 0.0f}, 25.0f, WHITE);
+		BeginMode3D(raylib_cam);
+		DrawModel(logo, (Vector3){0.0f, 15.0f, 0.0f}, 25.0f, WHITE);
+		DrawModel(box, (Vector3){0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+		DrawModel(sphere, (Vector3){0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+		DrawCube((Vector3){0.0f, 0.0f, 0.0f}, 100.0f, 1.0f, 1.0f, RED);
+		DrawCube((Vector3){0.0f, 0.0f, 0.0f}, 1.0f, 1.0f, 100.0f, BLUE);
 
 		BeginShaderMode(shader);
 		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);

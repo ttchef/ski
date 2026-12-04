@@ -12,3 +12,4 @@ for _, v in ipairs(source) do
 end
 
 target:add_system_library("raylib")
+target:add_system_library("m")
