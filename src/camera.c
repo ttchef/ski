@@ -7,11 +7,19 @@
 void scene_camera_update(SceneCamera *camera) {
 	Vector2 delta = GetMouseDelta();
 
+	if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+		camera->cursor_visible = false;
+		DisableCursor();
+	} else if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+		camera->cursor_visible = true;
+		EnableCursor();
+	}
+
 	if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) {
 		const float sensitivity = 0.05f;
 		camera->target.x += (delta.y * cosf(camera->azimuthal_angle) + delta.x * sinf(camera->azimuthal_angle)) * sensitivity;
 		camera->target.z += (-delta.x * cosf(camera->azimuthal_angle) + delta.y * sinf(camera->azimuthal_angle)) * sensitivity;
-	} else {
+	} else if (!camera->cursor_visible) {
 		const float sensitivity = 0.0005f;
 		camera->azimuthal_angle += delta.x * sensitivity;
 		camera->polar_angle += -delta.y * sensitivity;

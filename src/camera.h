@@ -8,6 +8,8 @@ typedef struct {
 	float polar_angle;
 	float azimuthal_angle;
 	float radial_distance;
+
+	bool cursor_visible;
 } SceneCamera;
 
 void scene_camera_update(SceneCamera *camera);

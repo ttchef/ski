@@ -3,9 +3,11 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include <stdio.h>
-
 #include "camera.h"
+
+typedef struct {
+	Model model;
+} Building;
 
 int main() {
 	SetTraceLogLevel(LOG_WARNING);
@@ -39,7 +41,9 @@ int main() {
 		.radial_distance = 1.0f
 	};
 
-	DisableCursor();
+	Building building = {
+		.model = LoadModel("assets/models/building.glb"),
+	};
 
 	while (!WindowShouldClose()) {
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
@@ -62,6 +66,13 @@ int main() {
 		BeginShaderMode(shader);
 		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);
 		EndShaderMode();
+
+		// NOTE: Draw Model on cursor
+		if (IsKeyDown(KEY_ONE)) {
+			// TODO: Figure out cursor 3d world position
+			DrawModel(building.model, (Vector3){0.0f, 35.0f, 0.0f}, 50.0f, WHITE);
+		}
+		
 		EndMode3D();
 		
 		EndDrawing();
