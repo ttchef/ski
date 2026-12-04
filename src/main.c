@@ -15,6 +15,7 @@ int main() {
 	Model plane = LoadModelFromMesh(plane_mesh);
 
 	Texture2D tex = LoadTexture("out.png");
+	SetTextureWrap(tex, TEXTURE_WRAP_MIRROR_CLAMP);
 
 	Shader shader = LoadShader("shader.vert", "shader.frag");
 
@@ -33,6 +34,7 @@ int main() {
 		87.0f,
 		CAMERA_PERSPECTIVE
 	};
+	DisableCursor();
 
 	while (!WindowShouldClose()) {
 		model.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});

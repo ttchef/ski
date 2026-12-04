@@ -13,5 +13,5 @@ void main() {
     vec4 lightblue = vec4(1.0, 1.0, 1.0, 1.0);
 
     // finalColor = mix(darkblue, lightblue, height);
-    finalColor = vec4(texture(heightmap, fragTexCoord).r);
+    finalColor = vec4(texture(heightmap, fragTexCoord).rgb, 1.0);
 }
