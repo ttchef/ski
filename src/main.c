@@ -10,13 +10,18 @@
 #include "camera.h"
 
 // TODO: Define in assets preprocessing step or smth
-// log_4(n) * 4 where n = heightmap size
-#define QUADTREE_NODE_COUNT 20
+#define QUADTREE_NODE_COUNT 1024
+#define QUADTREE_DEPTH 5
 
 typedef struct {
-	Vector2 min;
-	Vector2 max;
-} AABB2;
+	int x;
+	int y;
+} Vector2I;
+
+typedef struct {
+	Vector2I min;
+	Vector2I max;
+} AABB2I;
 
 typedef struct {
 	Vector3 min;
@@ -24,17 +29,13 @@ typedef struct {
 } AABB3;
 
 typedef struct {
-	 AABB2 aabb;
+	 AABB2I aabb;
 	 // NOTE: Seperated because of later initialization
 	 float height_min;
 	 float height_max;	
 } QuadtreeNode;
 
 typedef struct {
-	float x;
-	float y;
-	float width;
-	float height;
 	QuadtreeNode nodes[QUADTREE_NODE_COUNT];
 } Quadtree;
 
@@ -42,47 +43,47 @@ typedef struct {
 	Model model;
 } Building;
 
-Quadtree quadtree_new(float x, float y, float width, float height, unsigned char *heightmap) {
-	Quadtree tree = {
-		.x = x,
-		.y = y,
-		.width = width,
-		.height = height,	
-	};
-
+Quadtree quadtree_new(Image *heightmap) {
+	Quadtree tree = {0};
 	QuadtreeNode *root = &tree.nodes[0];
-
-	float half_w = width * 0.5f;
-	float half_h = height * 0.5f;
 	
-	root->aabb.min = (Vector2){x - half_w, y - half_h};
-	root->aabb.max = (Vector2){x + half_w, y + half_h};
+	root->aabb.min = (Vector2I){0, 0};
+	root->aabb.max = (Vector2I){heightmap->width, heightmap->height};
 	
 	for (int i = 1; i < QUADTREE_NODE_COUNT; i += 4) {
 		QuadtreeNode *parent = &tree.nodes[(i - 1) / 4];
 
-		float half_w = (parent->aabb.max.x - parent->aabb.min.x) * 0.5;
-		float half_h = (parent->aabb.max.y - parent->aabb.min.y) * 0.5;
+		int half_w = (parent->aabb.max.x - parent->aabb.min.x) * 0.5;
+		int half_h = (parent->aabb.max.y - parent->aabb.min.y) * 0.5;
 
 		// North-West
 		QuadtreeNode *node = &tree.nodes[i];
-		node->aabb.min = (Vector2){parent->aabb.min.x, parent->aabb.min.y + half_h};
-		node->aabb.max = (Vector2){parent->aabb.min.x + half_w, parent->aabb.max.y};
+		node->aabb.min = (Vector2I){parent->aabb.min.x, parent->aabb.min.y + half_h};
+		node->aabb.max = (Vector2I){parent->aabb.min.x + half_w, parent->aabb.max.y};
 
 		// North-East
 		node = &tree.nodes[i + 1];
-		node->aabb.min = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
+		node->aabb.min = (Vector2I){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
 		node->aabb.max = parent->aabb.max;
 
 		// South-West
 		node = &tree.nodes[i + 2];
 		node->aabb.min = parent->aabb.min;
-		node->aabb.max = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
+		node->aabb.max = (Vector2I){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
 
 		// South-East
 		node = &tree.nodes[i + 3];
-		node->aabb.min = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y};
-		node->aabb.max = (Vector2){parent->aabb.max.x, parent->aabb.min.y + half_h};
+		node->aabb.min = (Vector2I){parent->aabb.min.x + half_w, parent->aabb.min.y};
+		node->aabb.max = (Vector2I){parent->aabb.max.x, parent->aabb.min.y + half_h};
+	}
+
+	int first_leaf_index = powf(4, QUADTREE_DEPTH - 1) + 1;
+	for (int i = QUADTREE_NODE_COUNT - 1; i >= 0; i--) {
+		QuadtreeNode *node = &tree.nodes[i];
+
+		if (i >= first_leaf_index) {
+		}
+			printf("D%d: %d\n", i, node->aabb.max.x - node->aabb.min.x);
 	}
 
 	return tree;
@@ -189,7 +190,7 @@ bool intersect(Ray ray, Image *heightmap) {
 	return false;
 }
 
-int main() {
+int main(void) {
 	SetTraceLogLevel(LOG_WARNING);
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
 	InitWindow(800, 600, "Ski");
@@ -228,6 +229,8 @@ int main() {
 		.model = LoadModel("assets/models/building.glb"),
 	};
 
+	Quadtree tree = quadtree_new(&heightmap);
+
 	while (!WindowShouldClose()) {
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
 		box.transform = MatrixScale(0.1f, 100.0f, 0.1f);
@@ -249,7 +252,6 @@ int main() {
 		BeginShaderMode(shader);
 		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);
 		EndShaderMode();
-
 
 		Ray ray = GetScreenToWorldRay(GetMousePosition(), raylib_cam);
 
