@@ -1,4 +1,7 @@
 
+#ifndef CAMERA_H
+#define CAMERA_H
+
 #include <raylib.h>
 #include <raymath.h>
 
@@ -14,3 +17,5 @@ typedef struct {
 
 void scene_camera_update(SceneCamera *camera);
 Camera3D scene_camera_to_raylib(SceneCamera *camera);
+
+#endif // CAMERA_H

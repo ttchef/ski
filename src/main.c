@@ -9,16 +9,91 @@
 
 #include "camera.h"
 
+// TODO: Define in assets preprocessing step or smth
+// log_4(n) * 4 where n = heightmap size
+#define QUADTREE_NODE_COUNT 20
+
+typedef struct {
+	Vector2 min;
+	Vector2 max;
+} AABB2;
+
 typedef struct {
 	Vector3 min;
 	Vector3 max;
-} AABB;
+} AABB3;
+
+typedef struct {
+	 AABB2 aabb;
+	 // NOTE: Seperated because of later initialization
+	 float height_min;
+	 float height_max;	
+} QuadtreeNode;
+
+typedef struct {
+	float x;
+	float y;
+	float width;
+	float height;
+	QuadtreeNode nodes[QUADTREE_NODE_COUNT];
+} Quadtree;
 
 typedef struct {
 	Model model;
 } Building;
 
-bool ray_aabb_intersect(Ray ray, AABB aabb, float t0, float t1) {
+Quadtree quadtree_new(float x, float y, float width, float height, unsigned char *heightmap) {
+	Quadtree tree = {
+		.x = x,
+		.y = y,
+		.width = width,
+		.height = height,	
+	};
+
+	QuadtreeNode *root = &tree.nodes[0];
+
+	float half_w = width * 0.5f;
+	float half_h = height * 0.5f;
+	
+	root->aabb.min = (Vector2){x - half_w, y - half_h};
+	root->aabb.max = (Vector2){x + half_w, y + half_h};
+	
+	for (int i = 1; i < QUADTREE_NODE_COUNT; i += 4) {
+		QuadtreeNode *parent = &tree.nodes[(i - 1) / 4];
+
+		float half_w = (parent->aabb.max.x - parent->aabb.min.x) * 0.5;
+		float half_h = (parent->aabb.max.y - parent->aabb.min.y) * 0.5;
+
+		// North-West
+		QuadtreeNode *node = &tree.nodes[i];
+		node->aabb.min = (Vector2){parent->aabb.min.x, parent->aabb.min.y + half_h};
+		node->aabb.max = (Vector2){parent->aabb.min.x + half_w, parent->aabb.max.y};
+
+		// North-East
+		node = &tree.nodes[i + 1];
+		node->aabb.min = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
+		node->aabb.max = parent->aabb.max;
+
+		// South-West
+		node = &tree.nodes[i + 2];
+		node->aabb.min = parent->aabb.min;
+		node->aabb.max = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y + half_h};
+
+		// South-East
+		node = &tree.nodes[i + 3];
+		node->aabb.min = (Vector2){parent->aabb.min.x + half_w, parent->aabb.min.y};
+		node->aabb.max = (Vector2){parent->aabb.max.x, parent->aabb.min.y + half_h};
+	}
+
+	return tree;
+}
+
+RayCollision quadtree_intersect_ray(Quadtree *tree, Ray ray) {
+	
+}
+
+// TODO: Find the issue in my next life
+bool ray_aabb_intersect(Ray ray, AABB3 aabb, float t0, float t1) {
 	float tmin, tmax, tymin, tymax, tzmin, tzmax;
 	if (ray.direction.x >= 0) {
 		tmin = (aabb.min.x - ray.position.x) / ray.direction.x;
@@ -36,7 +111,7 @@ bool ray_aabb_intersect(Ray ray, AABB aabb, float t0, float t1) {
 		tymax = (aabb.min.x - ray.position.y) / ray.direction.y;
 	}
 
-	if (tmin > tymax || tymin > tmax) {
+	if ((tmin > tymax) || (tymin > tmax)) {
 		return false;
 	}
 
@@ -55,7 +130,7 @@ bool ray_aabb_intersect(Ray ray, AABB aabb, float t0, float t1) {
 		tzmax = (aabb.min.z - ray.position.z) / ray.direction.z;
 	}
 
-	if (tmin > tzmax || tzmin > tmax) {
+	if ((tmin > tzmax) || (tzmin > tmax)) {
 		return false;
 	}
 	if (tzmin > tmin) {
@@ -67,8 +142,7 @@ bool ray_aabb_intersect(Ray ray, AABB aabb, float t0, float t1) {
 	return ((tmin < t1) && (tmax > t0));
 }
 
-bool intersect(Ray ray, Image *heightmap) {
-	
+bool intersect(Ray ray, Image *heightmap) {	
 	// ray.position.x = (ray.position.x + 50) / heightmap->width;
 	// ray.position.y = ray.position.y / 30.0f;
 	// ray.position.z = (ray.position.z + 50) / heightmap->height;
@@ -83,11 +157,10 @@ bool intersect(Ray ray, Image *heightmap) {
 	for (int z = 0; z < heightmap->height; z++) {
 		for (int x = 0; x < heightmap->width; x++) {
 			float height = ((unsigned char*)heightmap->data)[z * heightmap->width + x];
-			AABB aabb = (AABB){
+			AABB3 aabb = (AABB3){
 				.min = {x * BOX_WIDTH, height * BOX_HEIGHT, z * BOX_DEPTH},
 				.max = {x * BOX_WIDTH + BOX_WIDTH, height * BOX_HEIGHT + BOX_HEIGHT, z * BOX_DEPTH + BOX_DEPTH},
 			};
-
 
 			// TEST
 			Vector3 world_min = {
@@ -99,18 +172,13 @@ bool intersect(Ray ray, Image *heightmap) {
 			Vector3 delta = Vector3Subtract(world_max, world_min);
 			Vector3 pos = Vector3Subtract(world_max, Vector3Scale(delta, 0.5f));
 
-			AABB world_space = {
+			BoundingBox world_space = {
 				.min = world_min,
 				.max = world_max,	
 			};
-			bool collision = ray_aabb_intersect(ray, world_space, 0.0f, FLT_MAX);
+			RayCollision collision = GetRayCollisionBox(ray, world_space);
 			
-			DrawCube(pos, delta.x, delta.y, delta.z, collision ? YELLOW : BLUE);
-			if (collision) {
-				printf("WE WON\n");
-			}
-
-			// printf("Pos: (%.4f, %.4f, %.4f)\n", aabb.min.x, aabb.min.y, aabb.min.z);
+			DrawCubeWires(pos, delta.x, delta.y, delta.z, collision.hit ? YELLOW : BLUE);
 
 			if (count++ > 50000) {
 				break;
@@ -152,7 +220,8 @@ int main() {
 	plane.materials[0].shader = shader;
 
 	SceneCamera camera = {
-		.radial_distance = 1.0f
+		.radial_distance = 1.0f,
+		.cursor_visible = true,
 	};
 
 	Building building = {
@@ -181,12 +250,11 @@ int main() {
 		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);
 		EndShaderMode();
 
+
+		Ray ray = GetScreenToWorldRay(GetMousePosition(), raylib_cam);
+
 		// NOTE: Draw Model on cursor
 		// if (IsKeyPressed(KEY_ONE)) {
-			Ray ray = {
-				.position = raylib_cam.position,
-				.direction = Vector3Subtract(raylib_cam.position, raylib_cam.target)
-			};
 
 			if (intersect(ray, &heightmap)) {
 				
