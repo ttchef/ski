@@ -10,8 +10,10 @@
 #include "camera.h"
 
 // TODO: Define in assets preprocessing step or smth
-#define QUADTREE_NODE_COUNT 1024
-#define QUADTREE_DEPTH 5
+#define HEIGHTMAP_SIZE 1024
+#define LEAF_NODE_SIZE 32
+#define QUADTREE_NODE_COUNT 349525
+#define QUADTREE_DEPTH 9
 
 typedef struct {
 	int x;
