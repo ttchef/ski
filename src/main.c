@@ -5,6 +5,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <float.h>
 
 #include "camera.h"
@@ -38,15 +39,17 @@ typedef struct {
 } QuadtreeNode;
 
 typedef struct {
-	QuadtreeNode nodes[QUADTREE_NODE_COUNT];
+	QuadtreeNode *nodes;
 } Quadtree;
 
 typedef struct {
 	Model model;
 } Building;
 
-Quadtree quadtree_new(Image *heightmap) {
-	Quadtree tree = {0};
+Quadtree quadtree_malloc(Image *heightmap) {
+	Quadtree tree = {
+		.nodes = malloc(sizeof(QuadtreeNode) * QUADTREE_NODE_COUNT)
+	};
 	QuadtreeNode *root = &tree.nodes[0];
 	
 	root->aabb.min = (Vector2I){0, 0};
@@ -89,6 +92,10 @@ Quadtree quadtree_new(Image *heightmap) {
 	}
 
 	return tree;
+}
+
+void quadtree_free(Quadtree *tree) {
+	free(tree->nodes);
 }
 
 RayCollision quadtree_intersect_ray(Quadtree *tree, Ray ray) {
@@ -207,7 +214,7 @@ int main(void) {
 	Mesh sphere_mesh = GenMeshSphere(1.0f, 15, 10);
 	Model sphere = LoadModelFromMesh(sphere_mesh);
 
-	Image heightmap = LoadImage("assets/textures/out.png");
+	Image heightmap = LoadImage("assets/textures/heightmap.png");
 	printf("Format: %d\n", heightmap.format);
 	Texture2D tex = LoadTextureFromImage(heightmap);
 	SetTextureWrap(tex, TEXTURE_WRAP_MIRROR_CLAMP);
@@ -231,7 +238,7 @@ int main(void) {
 		.model = LoadModel("assets/models/building.glb"),
 	};
 
-	Quadtree tree = quadtree_new(&heightmap);
+	Quadtree tree = quadtree_malloc(&heightmap);
 
 	while (!WindowShouldClose()) {
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
@@ -273,5 +280,14 @@ int main(void) {
 		EndDrawing();
 	}
 
+	UnloadTexture(tex);
+	UnloadImage(heightmap);
+	UnloadModel(box);
+	UnloadModel(logo);
+	UnloadModel(plane);
+	UnloadModel(sphere);
+	UnloadShader(shader);
+
 	CloseWindow();
+	quadtree_free(&tree);
 }
