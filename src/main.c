@@ -19,6 +19,7 @@ typedef struct {
 
 typedef struct {
 	Model model;
+	Vector3 position;
 } Building;
 
 static const f32 HEIGHT_SCALE = 30.0f;
@@ -56,14 +57,16 @@ i32 main(void) {
 		.radial_distance = 1.0f,
 		.cursor_visible = true,
 	};
-
-	Building building = {
-		.model = LoadModel("assets/models/building.glb"),
-	};
-
+	
+	Model house = LoadModel("assets/models/building.glb");
+	
 	Quadtree tree = quadtree_malloc(&heightmap);
+	Building *buildings = darray_malloc(sizeof(Building), 10);
 
 	while (!WindowShouldClose()) {
+		f32 dt = GetFrameTime();
+		printf("DT: %.4f\n", dt);
+		
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
 		box.transform = MatrixScale(0.1f, 100.0f, 0.1f);
 
@@ -107,10 +110,23 @@ i32 main(void) {
 
 			if (nearest < FLT_MAX) {
 				Vector3 p = Vector3Add(ray.position, Vector3Scale(ray.direction, nearest));
-					DrawModel(building.model, p, 15.0f, WHITE);
-				}
+				DrawModel(house, p, 5.0f, YELLOW);
 
-				darray_free(hits);
+				if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+					Building building = {
+						.model = house,
+						.position = p	
+					};
+					darray_push((Darray*)&buildings, &building);
+				}
+			}
+
+			darray_free(hits);
+		}
+
+		for (u32 i = 0; i < darray_len(buildings); i++) {
+			Building *b = &buildings[i];
+			DrawModel(b->model, b->position, 5.0f, WHITE);
 		}
 		
 		EndMode3D();
@@ -124,8 +140,10 @@ i32 main(void) {
 	UnloadModel(logo);
 	UnloadModel(plane);
 	UnloadModel(sphere);
+	UnloadModel(house);
 	UnloadShader(shader);
 
 	CloseWindow();
 	quadtree_free(&tree);
+	darray_free(buildings);
 }
