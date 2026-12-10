@@ -2,7 +2,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
-#include "camera.h"
+#include <camera.h>
 
 void scene_camera_update(SceneCamera *camera) {
 	Vector2 delta = GetMouseDelta();
