@@ -28,9 +28,35 @@ typedef struct {
 	f32 day_cooldown;
 } Engine;
 
+typedef struct {
+	u8 seconds;
+	u8 minutes;
+	u8 hours;
+} DayTime;
+
 static const f32 HEIGHT_SCALE = 30.0f;
 // NOTE: Seconds
 static const f32 DAY_LENGTH = 100.0f;
+
+static const u32 HOURS_IN_DAY = 24;
+static const u32 MINUTES_IN_HOUR = 60;
+static const u32 SECONDS_IN_MINUTE = 60;
+
+static DayTime day_time(f32 t) {
+	f32 hours = HOURS_IN_DAY * t;
+	t = hours - (u32)hours;
+
+	f32 minutes = MINUTES_IN_HOUR * t;
+	t = minutes - (u32)minutes;
+
+	f32 seconds = SECONDS_IN_MINUTE * t;
+
+	return (DayTime){
+		.hours = hours,
+		.minutes = minutes,
+		.seconds = seconds,
+	};
+}
 
 static Color lerp_skycolor(f32 t) {
 	if (t < 0.25f) {
@@ -182,6 +208,9 @@ i32 main(void) {
 		EndMode3D();
 
 		DrawTextEx(font, TextFormat("Money: %.2f", player.money), (Vector2){10, 10}, 35, 1.0f, WHITE);
+
+		DayTime time = day_time(engine.day_cooldown / DAY_LENGTH);
+		DrawTextEx(font, TextFormat("Day Time: %02u:%02u:%02u", time.hours, time.minutes, time.seconds), (Vector2){10, 50}, 35, 1.0f, WHITE);
 		
 		EndDrawing();
 	}
