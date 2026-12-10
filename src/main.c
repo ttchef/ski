@@ -13,14 +13,17 @@
 #include <float.h>
 
 typedef struct {
-	Vector3 min;
-	Vector3 max;
-} AABB3;
-
-typedef struct {
 	Model model;
 	Vector3 position;
 } Building;
+
+typedef struct {
+	f32 money;	
+} Player;
+
+typedef struct {
+	f64 time;
+} Engine;
 
 static const f32 HEIGHT_SCALE = 30.0f;
 
@@ -45,6 +48,8 @@ i32 main(void) {
 
 	Shader shader = LoadShader("src/shaders/shader.vert", "src/shaders/shader.frag");
 
+	Font font = LoadFontEx("assets/fonts/ovelion.ttf", 128, NULL, 0);
+
 	i32 heightmap_loc = GetShaderLocation(shader, "heightmap");
 	rlEnableShader(shader.id);
 	rlActiveTextureSlot(1);
@@ -63,9 +68,17 @@ i32 main(void) {
 	Quadtree tree = quadtree_malloc(&heightmap);
 	Building *buildings = darray_malloc(sizeof(Building), 10);
 
+	Engine engine = {0};
+	Player player = {0};
+
 	while (!WindowShouldClose()) {
 		f32 dt = GetFrameTime();
-		printf("DT: %.4f\n", dt);
+		engine.time += dt;
+
+		if (engine.time >= 1.0) {
+			engine.time = 0.0;
+			player.money += 100.0f;
+		}
 		
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
 		box.transform = MatrixScale(0.1f, 100.0f, 0.1f);
@@ -109,15 +122,17 @@ i32 main(void) {
 			}
 
 			if (nearest < FLT_MAX) {
+				bool enough_money = player.money > 500.0f;
 				Vector3 p = Vector3Add(ray.position, Vector3Scale(ray.direction, nearest));
-				DrawModel(house, p, 5.0f, YELLOW);
+				DrawModel(house, p, 5.0f, enough_money ? YELLOW : RED);
 
-				if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+				if (enough_money && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
 					Building building = {
 						.model = house,
 						.position = p	
 					};
 					darray_push((Darray*)&buildings, &building);
+					player.money -= 500.0f;
 				}
 			}
 
@@ -130,6 +145,8 @@ i32 main(void) {
 		}
 		
 		EndMode3D();
+
+		DrawTextEx(font, TextFormat("Money: %.2f", player.money), (Vector2){10, 10}, 35, 1.0f, WHITE);
 		
 		EndDrawing();
 	}
@@ -142,6 +159,7 @@ i32 main(void) {
 	UnloadModel(sphere);
 	UnloadModel(house);
 	UnloadShader(shader);
+	UnloadFont(font);
 
 	CloseWindow();
 	quadtree_free(&tree);
