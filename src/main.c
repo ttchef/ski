@@ -22,15 +22,45 @@ typedef struct {
 } Player;
 
 typedef struct {
-	f64 time;
+	f32 window_width;
+	f32 window_height;
+	f32 money_cooldown;
+	f32 day_cooldown;
 } Engine;
 
 static const f32 HEIGHT_SCALE = 30.0f;
+// NOTE: Seconds
+static const f32 DAY_LENGTH = 100.0f;
+
+static Color lerp_skycolor(f32 t) {
+	if (t < 0.25f) {
+		t = t / 0.25f;
+		return ColorLerp(BLACK, ORANGE, t);
+	}
+	if (t < 0.5f) {
+		t = (t - 0.25f) / 0.25f;
+		return ColorLerp(ORANGE, SKYBLUE, t);
+	}
+	if (t < 0.75f) {
+		t = (t - 0.5f) / 0.25f;
+		return ColorLerp(SKYBLUE, DARKBLUE, t);
+	}
+	else {
+		t = (t - 0.75f) / 0.25f;
+		return ColorLerp(DARKBLUE, BLACK, t);		
+	}
+}
 
 i32 main(void) {
+	Engine engine = {
+		.window_width = 800.0f,
+		.window_height = 600.0f
+	};
+	Player player = {0};
+	
 	SetTraceLogLevel(LOG_WARNING);
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
-	InitWindow(800, 600, "Ski");
+	InitWindow(engine.window_width, engine.window_height, "Ski");
 	SetTargetFPS(60);
 
 	Model logo = LoadModel("assets/models/logo.glb");
@@ -50,13 +80,10 @@ i32 main(void) {
 
 	Font font = LoadFontEx("assets/fonts/ovelion.ttf", 128, NULL, 0);
 
-	i32 heightmap_loc = GetShaderLocation(shader, "heightmap");
-	rlEnableShader(shader.id);
-	rlActiveTextureSlot(1);
-	rlEnableTexture(tex.id);
-	rlSetUniformSampler(heightmap_loc, 1);
-
+	shader.locs[SHADER_LOC_MAP_METALNESS] = GetShaderLocation(shader, "heightmap");
+	
 	plane.materials[0].shader = shader;
+	plane.materials[0].maps[MATERIAL_MAP_METALNESS].texture = tex;
 
 	SceneCamera camera = {
 		.radial_distance = 1.0f,
@@ -68,16 +95,21 @@ i32 main(void) {
 	Quadtree tree = quadtree_malloc(&heightmap);
 	Building *buildings = darray_malloc(sizeof(Building), 10);
 
-	Engine engine = {0};
-	Player player = {0};
-
 	while (!WindowShouldClose()) {
+		engine.window_width = GetScreenWidth();
+		engine.window_height = GetScreenHeight();
+		
 		f32 dt = GetFrameTime();
-		engine.time += dt;
+		engine.money_cooldown += dt;
+		engine.day_cooldown += dt;
 
-		if (engine.time >= 1.0) {
-			engine.time = 0.0;
+		if (engine.money_cooldown >= 1.0f) {
+			engine.money_cooldown = 0.0f;
 			player.money += 100.0f;
+		}
+
+		if (engine.day_cooldown >= DAY_LENGTH) {
+			engine.day_cooldown = 0.0f;
 		}
 		
 		logo.transform = MatrixRotateXYZ((Vector3){GetTime(), GetTime(), GetTime()});
@@ -89,6 +121,9 @@ i32 main(void) {
 		
 		BeginDrawing();
 		ClearBackground(BLACK);
+
+		// NOTE: Background Sky
+		DrawRectangle(0, 0, engine.window_width, engine.window_height, lerp_skycolor(engine.day_cooldown / DAY_LENGTH));
 
 		BeginMode3D(raylib_cam);
 		DrawModel(logo, (Vector3){0.0f, 15.0f, 0.0f}, 25.0f, WHITE);
