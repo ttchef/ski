@@ -13,7 +13,12 @@ BuildingMetaInfo infos[BUILDING_KIND_COUNT] = {
 		.name = "Crazy House",
 		.model_path = "assets/models/house.glb",
 		.price = 400.0f,
-	}	
+	},
+	[BUILDING_KIND_PALAST] = {
+		.name = "Allmighty Palast",
+		.model_path = "assets/models/palast.glb",
+		.price = 1000.0f,
+	}
 };
 
 void buildings_load(BuildingDesc *buildings, u32 count) {

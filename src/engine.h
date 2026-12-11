@@ -11,11 +11,14 @@ typedef struct {
 	f32 money_cooldown;
 	f32 day_cooldown;
 
+	BuildingKind selected_building;
 	BuildingDesc *building_descriptions;
 	BuildingInstance *building_instances;
 } Engine;
 
 Engine engine_create(void);
+
+BuildingDesc engine_current_building(Engine *engine);
 
 void engine_destroy(Engine *engine);	
 

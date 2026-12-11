@@ -104,9 +104,7 @@ i32 main(void) {
 		.radial_distance = 1.0f,
 		.cursor_visible = true,
 	};
-	
-	Model house = LoadModel("assets/models/house.glb");
-	
+		
 	Quadtree tree = quadtree_malloc(&heightmap);
 
 	while (!WindowShouldClose()) {
@@ -150,8 +148,14 @@ i32 main(void) {
 		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);
 		EndShaderMode();
 
-		// NOTE: Draw Model on cursor
-		if (IsKeyDown(KEY_ONE)) {
+		if (IsKeyPressed(KEY_ONE)) {
+			engine.selected_building = BUILDING_KIND_HOUSE;
+		}
+		else if (IsKeyPressed(KEY_TWO)) {
+			engine.selected_building = BUILDING_KIND_PALAST;
+		}
+
+		if (IsKeyDown(KEY_A)) {
 			Ray ray = GetScreenToWorldRay(GetMousePosition(), raylib_cam);
 
 			// NOTE: Convert ray
@@ -171,17 +175,19 @@ i32 main(void) {
 			}
 
 			if (nearest < FLT_MAX) {
-				bool enough_money = player.money > 500.0f;
+				BuildingDesc desc = engine_current_building(&engine);
+				
+				bool enough_money = player.money > desc.price;
 				Vector3 p = Vector3Add(ray.position, Vector3Scale(ray.direction, nearest));
-				DrawModel(house, p, 5.0f, enough_money ? YELLOW : RED);
+				DrawModel(desc.model, p, 5.0f, enough_money ? YELLOW : RED);
 
 				if (enough_money && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
 					BuildingInstance building = {
-						.kind = BUILDING_KIND_HOUSE,
+						.kind = engine.selected_building,
 						.position = p,
 					};
 					darray_push((Darray*)&engine.building_instances, &building);
-					player.money -= 500.0f;
+					player.money -= desc.price;
 				}
 			}
 
@@ -210,7 +216,6 @@ i32 main(void) {
 	UnloadModel(logo);
 	UnloadModel(plane);
 	UnloadModel(sphere);
-	UnloadModel(house);
 	UnloadShader(shader);
 	UnloadFont(font);
 

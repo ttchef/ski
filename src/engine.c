@@ -18,6 +18,10 @@ Engine engine_create(void) {
 	return engine;
 }
 
+BuildingDesc engine_current_building(Engine *engine) {
+	return engine->building_descriptions[engine->selected_building];
+}
+
 void engine_destroy(Engine *engine) {
 	buildings_unload(engine->building_descriptions, BUILDING_KIND_COUNT);
 	free(engine->building_descriptions);
