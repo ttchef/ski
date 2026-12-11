@@ -121,7 +121,6 @@ i32 main(void) {
 		if (engine.person_cooldown >= 3.0f) {
 			engine.person_cooldown = 0.0f;
 
-			// Find First Gate
 			for (u32 i = 0; i < darray_len(engine.building_instances); i++) {
 				BuildingInstance *b = &engine.building_instances[i];
 				if (b->kind == BUILDING_KIND_GATE) {
