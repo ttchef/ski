@@ -9,16 +9,11 @@ typedef struct {
 } BuildingMetaInfo;
 
 BuildingMetaInfo infos[BUILDING_KIND_COUNT] = {
-	[BUILDING_KIND_HOUSE] = {
-		.name = "Crazy House",
-		.model_path = "assets/models/house.glb",
+	[BUILDING_KIND_GATE] = {
+		.name = "Entry Gate",
+		.model_path = "assets/models/gate.glb",
 		.price = 400.0f,
 	},
-	[BUILDING_KIND_PALAST] = {
-		.name = "Allmighty Palast",
-		.model_path = "assets/models/palast.glb",
-		.price = 1000.0f,
-	}
 };
 
 void buildings_load(BuildingDesc *buildings, u32 count) {

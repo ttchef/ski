@@ -5,6 +5,7 @@
 #include <quadtree.h>
 #include <building.h>
 #include <engine.h>
+#include <map.h>
 
 #include <raylib.h>
 #include <raymath.h>
@@ -80,33 +81,22 @@ i32 main(void) {
 
 	Model logo = LoadModel("assets/models/logo.glb");
 	Model box = LoadModel("assets/models/box.glb");
-
-	Mesh plane_mesh = GenMeshPlane(100, 100, 100, 100);
-	Model plane = LoadModelFromMesh(plane_mesh);
-
 	Mesh sphere_mesh = GenMeshSphere(1.0f, 15, 10);
 	Model sphere = LoadModelFromMesh(sphere_mesh);
 
-	Image heightmap = LoadImage("assets/textures/heightmap.png");
-	Texture2D tex = LoadTextureFromImage(heightmap);
-	SetTextureWrap(tex, TEXTURE_WRAP_MIRROR_CLAMP);
+	Font font = LoadFontEx("assets/fonts/ovelion.ttf", 128, NULL, 0);
 
 	Shader shader = LoadShader("src/shaders/shader.vert", "src/shaders/shader.frag");
 
-	Font font = LoadFontEx("assets/fonts/ovelion.ttf", 128, NULL, 0);
+	Map map = map_create("assets/textures/heightmap.png", shader);
 
 	shader.locs[SHADER_LOC_MAP_METALNESS] = GetShaderLocation(shader, "heightmap");
-	
-	plane.materials[0].shader = shader;
-	plane.materials[0].maps[MATERIAL_MAP_METALNESS].texture = tex;
 
 	SceneCamera camera = {
 		.radial_distance = 1.0f,
 		.cursor_visible = true,
 	};
 		
-	Quadtree tree = quadtree_malloc(&heightmap);
-
 	while (!WindowShouldClose()) {
 		engine.window_width = GetScreenWidth();
 		engine.window_height = GetScreenHeight();
@@ -145,14 +135,11 @@ i32 main(void) {
 		DrawCube((Vector3){0.0f, 0.0f, 0.0f}, 1.0f, 1.0f, 100.0f, BLUE);
 
 		BeginShaderMode(shader);
-		DrawModel(plane, (Vector3){0.0f, -0.1f, 0.0f}, 1.0f, WHITE);
+		map_draw(&map);
 		EndShaderMode();
 
 		if (IsKeyPressed(KEY_ONE)) {
-			engine.selected_building = BUILDING_KIND_HOUSE;
-		}
-		else if (IsKeyPressed(KEY_TWO)) {
-			engine.selected_building = BUILDING_KIND_PALAST;
+			engine.selected_building = BUILDING_KIND_GATE;
 		}
 
 		if (IsKeyDown(KEY_A)) {
@@ -164,7 +151,7 @@ i32 main(void) {
 				.direction = { ray.direction.x / 100, ray.direction.z / 100, ray.direction.y / HEIGHT_SCALE },
 			};
 
-			Darray hits = quadtree_intersect_ray(&tree, local);
+			Darray hits = quadtree_intersect_ray(&map.quadtree, local);
 
 			f32 nearest = FLT_MAX;
 			for (u32 i = 0; i < darray_len(hits); i++) {
@@ -179,7 +166,7 @@ i32 main(void) {
 				
 				bool enough_money = player.money > desc.price;
 				Vector3 p = Vector3Add(ray.position, Vector3Scale(ray.direction, nearest));
-				DrawModel(desc.model, p, 5.0f, enough_money ? YELLOW : RED);
+				DrawModel(desc.model, p, 1.0f, enough_money ? YELLOW : RED);
 
 				if (enough_money && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
 					BuildingInstance building = {
@@ -197,7 +184,7 @@ i32 main(void) {
 		for (u32 i = 0; i < darray_len(engine.building_instances); i++) {
 			BuildingInstance *b = &engine.building_instances[i];
 			BuildingDesc *desc = &engine.building_descriptions[b->kind];
-			DrawModel(desc->model, b->position, 5.0f, WHITE);
+			DrawModel(desc->model, b->position, 1.0f, WHITE);
 		}
 		
 		EndMode3D();
@@ -210,16 +197,14 @@ i32 main(void) {
 		EndDrawing();
 	}
 
-	UnloadTexture(tex);
-	UnloadImage(heightmap);
 	UnloadModel(box);
 	UnloadModel(logo);
-	UnloadModel(plane);
 	UnloadModel(sphere);
 	UnloadShader(shader);
 	UnloadFont(font);
 
-	CloseWindow();
-	quadtree_free(&tree);
+	map_destroy(&map);
 	engine_destroy(&engine);
+
+	CloseWindow();
 }
