@@ -14,6 +14,11 @@ BuildingMetaInfo infos[BUILDING_KIND_COUNT] = {
 		.model_path = "assets/models/gate.glb",
 		.price = 400.0f,
 	},
+	[BUILDING_KIND_LIFT] = {
+		.name = "Lift",
+		.model_path = "assets/models/lift.glb",
+		.price = 1000.0f,
+	},
 };
 
 void buildings_load(BuildingDesc *buildings, u32 count) {

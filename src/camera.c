@@ -16,7 +16,7 @@ void scene_camera_update(SceneCamera *camera) {
 	}
 
 	if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) {
-		const float sensitivity = 0.05f;
+		const float sensitivity = 0.5f;
 		camera->target.x += (delta.y * cosf(camera->azimuthal_angle) + delta.x * sinf(camera->azimuthal_angle)) * sensitivity;
 		camera->target.z += (-delta.x * cosf(camera->azimuthal_angle) + delta.y * sinf(camera->azimuthal_angle)) * sensitivity;
 	} else if (!camera->cursor_visible) {

@@ -15,6 +15,8 @@ Engine engine_create(void) {
 
 	buildings_load(engine.building_descriptions, BUILDING_KIND_COUNT);
 
+	engine.persons = darray_malloc(sizeof(Person), 100);
+
 	return engine;
 }
 
@@ -26,4 +28,5 @@ void engine_destroy(Engine *engine) {
 	buildings_unload(engine->building_descriptions, BUILDING_KIND_COUNT);
 	free(engine->building_descriptions);
 	darray_free(engine->building_instances);
+	darray_free(engine->persons);
 }

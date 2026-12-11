@@ -8,6 +8,7 @@
 
 typedef enum {
 	BUILDING_KIND_GATE,
+	BUILDING_KIND_LIFT,
 	BUILDING_KIND_COUNT,
 } BuildingKind;
 
