@@ -2,7 +2,6 @@
 #include <quadtree.h>
 
 #include <stdlib.h>
-#include <stdio.h>
 #include <math.h>
 #include <assert.h>
 #include <float.h>
@@ -12,7 +11,7 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-// Because I am are based
+// Because I am based
 static inline u32 log2u32(u32 n) {
 	assert(n != 0);
 	return sizeof(u32) * 8 - 1 - __builtin_clz(n);

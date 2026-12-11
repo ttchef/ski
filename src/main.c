@@ -3,6 +3,8 @@
 #include <types.h>
 #include <camera.h>
 #include <quadtree.h>
+#include <building.h>
+#include <engine.h>
 
 #include <raylib.h>
 #include <raymath.h>
@@ -13,20 +15,8 @@
 #include <float.h>
 
 typedef struct {
-	Model model;
-	Vector3 position;
-} Building;
-
-typedef struct {
 	f32 money;	
 } Player;
-
-typedef struct {
-	f32 window_width;
-	f32 window_height;
-	f32 money_cooldown;
-	f32 day_cooldown;
-} Engine;
 
 typedef struct {
 	u8 seconds;
@@ -77,17 +67,16 @@ static Color lerp_skycolor(f32 t) {
 	}
 }
 
-i32 main(void) {
-	Engine engine = {
-		.window_width = 800.0f,
-		.window_height = 600.0f
-	};
-	Player player = {0};
-	
+i32 main(void) {	
 	SetTraceLogLevel(LOG_WARNING);
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
-	InitWindow(engine.window_width, engine.window_height, "Ski");
+	InitWindow(800, 600, "Ski");
 	SetTargetFPS(60);
+
+	Engine engine = engine_create();
+	SetWindowSize(engine.window_width, engine.window_height);
+	
+	Player player = {0};
 
 	Model logo = LoadModel("assets/models/logo.glb");
 	Model box = LoadModel("assets/models/box.glb");
@@ -116,10 +105,9 @@ i32 main(void) {
 		.cursor_visible = true,
 	};
 	
-	Model house = LoadModel("assets/models/building.glb");
+	Model house = LoadModel("assets/models/house.glb");
 	
 	Quadtree tree = quadtree_malloc(&heightmap);
-	Building *buildings = darray_malloc(sizeof(Building), 10);
 
 	while (!WindowShouldClose()) {
 		engine.window_width = GetScreenWidth();
@@ -188,11 +176,11 @@ i32 main(void) {
 				DrawModel(house, p, 5.0f, enough_money ? YELLOW : RED);
 
 				if (enough_money && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-					Building building = {
-						.model = house,
-						.position = p	
+					BuildingInstance building = {
+						.kind = BUILDING_KIND_HOUSE,
+						.position = p,
 					};
-					darray_push((Darray*)&buildings, &building);
+					darray_push((Darray*)&engine.building_instances, &building);
 					player.money -= 500.0f;
 				}
 			}
@@ -200,9 +188,10 @@ i32 main(void) {
 			darray_free(hits);
 		}
 
-		for (u32 i = 0; i < darray_len(buildings); i++) {
-			Building *b = &buildings[i];
-			DrawModel(b->model, b->position, 5.0f, WHITE);
+		for (u32 i = 0; i < darray_len(engine.building_instances); i++) {
+			BuildingInstance *b = &engine.building_instances[i];
+			BuildingDesc *desc = &engine.building_descriptions[b->kind];
+			DrawModel(desc->model, b->position, 5.0f, WHITE);
 		}
 		
 		EndMode3D();
@@ -227,5 +216,5 @@ i32 main(void) {
 
 	CloseWindow();
 	quadtree_free(&tree);
-	darray_free(buildings);
+	engine_destroy(&engine);
 }
